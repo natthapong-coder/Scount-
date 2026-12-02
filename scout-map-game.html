@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ลูกเสือตามรอยแผนที่</title>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#efe6cc;--ink:#2b2a22;--muted:#6b6650;--forest:#2f5d3a;--forest-ink:#fff;--line:#c9b98c;--red:#b83a2b;--card:#f8f2df;--water:#8fb8c9;--gold:#c8942b;
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1f2a22;--ink:#ece6d2;--muted:#a9a58f;--forest:#6fae7a;--forest-ink:#10200f;--line:#3d4a3f;--red:#ee7a69;--card:#2a362d;--water:#3d6475;--gold:#e0b04e}}
+:root[data-theme="dark"]{--paper:#1f2a22;--ink:#ece6d2;--muted:#a9a58f;--forest:#6fae7a;--forest-ink:#10200f;--line:#3d4a3f;--red:#ee7a69;--card:#2a362d;--water:#3d6475;--gold:#e0b04e}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font:400 16px/1.6 'Sarabun',system-ui,sans-serif}
+h1,h2,.mitr{font-family:'Mitr','Sarabun',sans-serif;font-weight:500;line-height:1.3;margin:0}
+button{font:600 16px 'Sarabun',sans-serif;border:2px solid var(--forest);background:var(--forest);color:var(--forest-ink);border-radius:10px;padding:10px 16px;cursor:pointer;min-height:44px}
+button.alt{background:transparent;color:var(--forest)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.5}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+.screen{display:none}.screen.on{display:block}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.start h1{font-size:2rem;margin-top:20px}
+.start p{color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:2px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer}
+.opt input{margin-top:6px;width:20px;height:20px;accent-color:var(--forest)}
+.hud{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;color:var(--muted);padding:6px 2px}
+.hud b{color:var(--ink)}
+canvas{width:100%;height:46vh;min-height:280px;display:block;border:2px solid var(--line);border-radius:14px;background:var(--paper);touch-action:none}
+.clue{border-left:6px solid var(--gold)}
+.clue .big{font-family:'Mitr',sans-serif;font-size:1.35rem;line-height:1.4}
+.ctrl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.found{display:flex;gap:6px;font-size:1.6rem;flex-wrap:wrap}
+.found span{opacity:.25}.found span.got{opacity:1}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+#modal.on{display:flex}
+#modal .card{max-width:420px;width:100%;margin:0}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ok{color:var(--forest);font-weight:600}.bad{color:var(--red);font-weight:600}
+.small{font-size:.85rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section class="screen start on" id="s-start">
+  <div style="font-size:3rem">🧭</div>
+  <h1>ลูกเสือตามรอยแผนที่</h1>
+  <p>เดินจริงด้วยโทรศัพท์ ใช้ทิศและระยะทางตามแผนที่ เพื่อเก็บสมบัติสมมติ 5 ชิ้น ใช้ลานกว้างหรือสนามโรงเรียน</p>
+
+  <div class="card">
+    <div class="mitr">เลือกระดับ</div>
+    <label class="opt"><input type="radio" name="lv" value="map" checked><span><b>ระดับ 1: อ่านแผนที่</b><br><span class="small">เห็นสมบัติบนแผนที่ เดินไปหาตามเลขลำดับ</span></span></label>
+    <label class="opt"><input type="radio" name="lv" value="compass"><span><b>ระดับ 2: ใช้เข็มทิศ</b><br><span class="small">แผนที่ซ่อนสมบัติ ต้องเดินตามองศาและระยะทางที่โจทย์บอก</span></span></label>
+  </div>
+
+  <div class="card">
+    <label class="opt"><input type="checkbox" id="demo"><span><b>โหมดทดลองในห้อง</b><br><span class="small">ไม่ใช้ GPS กดปุ่มเดินบนหน้าจอแทน</span></span></label>
+  </div>
+  <div class="card"><div class="mitr">พื้นที่เล่น</div><div id="siteStat" class="small"></div>
+<button class="alt" id="setup" style="margin-top:8px">ตั้งค่าขอบเขตสนาม (สำหรับครู)</button></div>
+<button id="go" style="width:100%">เริ่มภารกิจ</button>
+  <p class="small" id="gpsmsg">ต้องอนุญาตการเข้าถึงตำแหน่งและเข็มทิศ ควรเล่นกลางแจ้ง ระยะแต่ละจุดประมาณ 20–40 เมตร</p>
+  <div class="card small">
+    <b>สมบัติในเกม</b> 🪢 เชือกผูกเงื่อน · ⛺ เต็นท์ · 🔥 กองไฟ · 💧 แหล่งน้ำ · 🏅 เหรียญลูกเสือ<br>
+    <b>เก็บได้เมื่อ</b> เข้าใกล้ไม่เกิน 8 เมตร แล้วตอบคำถามทิศสั้น ๆ
+  </div>
+</section>
+
+<section class="screen" id="s-game">
+  <div class="hud"><span>จุดที่ <b id="h-leg">1/5</b></span><span>คะแนน <b id="h-score">0</b></span><span>เวลา <b id="h-time">0:00</b></span><span id="h-acc">GPS –</span></div>
+  <canvas id="cv" aria-label="แผนที่"></canvas>
+  <div class="row" style="margin-top:8px">
+    <button class="alt" id="zin" aria-label="ซูมเข้า">＋</button>
+    <button class="alt" id="zout" aria-label="ซูมออก">－</button>
+    <button class="alt" id="hup">หมุนตามทิศที่หัน: ปิด</button>
+  </div>
+  <div class="card clue">
+    <div class="small" id="c-from"></div>
+    <div class="big" id="c-text"></div>
+    <div class="small" id="c-dist" style="margin-top:4px"></div>
+  </div>
+  <div class="found" id="found"></div>
+  <div class="ctrl" id="sim" style="display:none">
+    <button class="alt" id="tl">⟲ 15°</button>
+    <button id="fw">เดิน 5 ม.</button>
+    <button class="alt" id="tr">15° ⟳</button>
+    <button class="alt" id="ht">ใบ้ (−5)</button>
+  </div>
+  <div class="row" style="margin-top:8px" id="realbtns">
+    <button class="alt" id="ht2">ขอคำใบ้ (−5 คะแนน)</button>
+    <button class="alt" id="quit">จบเกม</button>
+  </div>
+</section>
+
+<section class="screen" id="s-setup">
+  <h2 style="margin-top:16px">ตั้งขอบเขตสนาม (ครู)</h2>
+  <p class="small">ยืนที่มุมสนามทีละมุม (เดินตามเส้นส้มรอบสนาม) แล้วกด "ปักมุมนี้" อย่างน้อย 3 มุม เรียงตามเข็มนาฬิกา แล้วกด "บันทึก"</p>
+  <div class="card"><div class="small">ตำแหน่งตอนนี้</div><div id="sPos">รอ GPS…</div><div class="small">ปักแล้ว <b id="sCnt">0</b> มุม</div></div>
+  <div class="row"><button id="sAdd">ปักมุมนี้</button><button class="alt" id="sUndo">ลบมุมล่าสุด</button><button id="sDone">บันทึก</button><button class="alt" id="sBack">กลับ</button></div>
+  <textarea id="sOut" readonly rows="6" style="width:100%;margin-top:10px;font:13px monospace;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:8px" placeholder="ลิงก์และพิกัดจะแสดงที่นี่ ส่งให้ผมเพื่อฝังลงในเกมถาวร"></textarea>
+</section>
+
+<section class="screen" id="s-end">
+  <div style="font-size:3rem;margin-top:20px">🏅</div>
+  <h2>ภารกิจสำเร็จ</h2>
+  <div class="card"><div class="mitr" id="e-score" style="font-size:1.6rem"></div><div id="e-detail"></div></div>
+  <div class="card"><div class="mitr">ทบทวนที่ได้ฝึก</div>
+    <div>องศา 0° = เหนือ, 90° = ตะวันออก, 180° = ใต้, 270° = ตะวันตก<br>มาตราส่วนบนแผนที่ บอกว่า 1 ช่องกริดเท่ากับกี่เมตรบนพื้นจริง</div></div>
+  <button id="again" style="width:100%">เล่นอีกครั้ง</button>
+</section>
+</div>
+
+<div id="modal"><div class="card" id="mbox"></div></div>
+
+<script>
+const TH=['เหนือ','ตะวันออกเฉียงเหนือ','ตะวันออก','ตะวันออกเฉียงใต้','ใต้','ตะวันตกเฉียงใต้','ตะวันตก','ตะวันตกเฉียงเหนือ'];
+const SYMS=[['🪢','เชือกผูกเงื่อน'],['⛺','เต็นท์'],['🔥','กองไฟ'],['💧','แหล่งน้ำ'],['🏅','เหรียญลูกเสือ']];
+const $=id=>document.getElementById(id);
+const dirName=b=>TH[Math.round(((b%360)+360)%360/45)%8];
+const pad=n=>String(Math.round(n)).padStart(3,'0');
+const DEFAULT_AREA=''; /* วางพิกัดมุมสนามที่นี่ รูปแบบ lat,lon;lat,lon;... */
+let SITE=[],corners=[],curPos=null,setupWatch=null;
+function loadSite(){
+  try{const m=location.hash.match(/area=([^&]+)/);
+    const raw=m?decodeURIComponent(m[1]):(localStorage.getItem('scoutSite')||DEFAULT_AREA);
+    SITE=raw?raw.split(';').map(t=>t.split(',').map(Number)).filter(a=>a.length===2&&!isNaN(a[0])&&!isNaN(a[1])):[];
+  }catch(e){SITE=[]}
+  if(SITE.length<3)SITE=[];
+  document.getElementById('siteStat').textContent=SITE.length?('ตั้งขอบเขตแล้ว '+SITE.length+' มุม สมบัติจะอยู่ในพื้นที่นี้'):'ยังไม่ได้ตั้งขอบเขต สมบัติจะกระจายรอบตัวผู้เล่น';
+}
+function inside(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
+let G=null, S={x:0,y:0,heading:0,acc:null,lat0:null,lon0:null,gotFix:false,compass:false};
+let view={ppm:6,headUp:false}, watchId=null, tick=null;
+
+function show(id){document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id))}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+
+/* ---------- sensors ---------- */
+function startGPS(){
+  if(!navigator.geolocation){$('gpsmsg').textContent='เครื่องนี้ไม่รองรับ GPS ลองโหมดทดลองในห้อง';return}
+  watchId=navigator.geolocation.watchPosition(p=>{
+    const c=p.coords;
+    if(S.lat0===null){S.lat0=c.latitude;S.lon0=c.longitude}
+    S.x=(c.longitude-S.lon0)*111320*Math.cos(S.lat0*Math.PI/180);
+    S.y=(c.latitude-S.lat0)*110540;
+    S.acc=c.accuracy;S.gotFix=true;
+    if(!S.compass&&c.heading!=null&&!isNaN(c.heading)&&c.speed>0.5)S.heading=c.heading;
+    if(G&&!G.begun)beginGame();
+    draw();checkArrive();
+  },e=>{$('gpsmsg').textContent='รับตำแหน่งไม่ได้: โปรดอนุญาตตำแหน่งในเบราว์เซอร์ หรือใช้โหมดทดลอง'},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+}
+async function startCompass(){
+  try{
+    if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){
+      const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')return;
+    }
+    const h=e=>{
+      let a=null;
+      if(e.webkitCompassHeading!=null)a=e.webkitCompassHeading;
+      else if(e.absolute&&e.alpha!=null)a=360-e.alpha;
+      if(a!=null){S.heading=a;S.compass=true;draw()}
+    };
+    addEventListener('deviceorientationabsolute',h,true);
+    addEventListener('deviceorientation',h,true);
+  }catch(e){}
+}
+
+/* ---------- game ---------- */
+function offset(from,bear,d){const r=bear*Math.PI/180;return{x:from.x+Math.sin(r)*d,y:from.y+Math.cos(r)*d}}
+function bearingDist(a,b){const dx=b.x-a.x,dy=b.y-a.y;return{d:Math.hypot(dx,dy),b:(Math.atan2(dx,dy)*180/Math.PI+360)%360}}
+
+function newGame(){
+  const demo=$('demo').checked;
+  G={mode:document.querySelector('input[name=lv]:checked').value,demo,items:[],i:0,score:0,t0:0,hints:0,right:0,begun:false,trail:[],busy:false};
+  S={x:0,y:0,heading:0,acc:null,lat0:null,lon0:null,gotFix:false,compass:S.compass};
+  if(SITE.length){S.lat0=SITE.reduce((a,p)=>a+p[0],0)/SITE.length;S.lon0=SITE.reduce((a,p)=>a+p[1],0)/SITE.length}
+  show('s-game');
+  $('sim').style.display=demo?'grid':'none';
+  $('realbtns').style.display=demo?'none':'flex';
+  $('h-acc').textContent=demo?'โหมดทดลอง':'GPS รอสัญญาณ…';
+  if(demo){beginGame()}else{$('c-text').textContent='กำลังรอสัญญาณ GPS… ยืนกลางแจ้งสักครู่';startGPS();startCompass()}
+}
+function beginGame(){
+  G.begun=true;G.t0=Date.now();
+  let prev={x:S.x,y:S.y};
+  const order=SYMS.map((s,i)=>i).sort(()=>Math.random()-.5);
+  G.start={...prev};G.trail=[{...prev}];
+  G.poly=SITE.length?SITE.map(q=>({x:(q[1]-S.lon0)*111320*Math.cos(S.lat0*Math.PI/180),y:(q[0]-S.lat0)*110540})):null;
+  G.outside=!!(G.poly&&!inside(S,G.poly));
+  for(let k=0;k<5;k++){
+    let bear,dist,p;
+    for(let t=0;t<400;t++){
+      bear=Math.floor(Math.random()*24)*15;dist=(G.poly?15:20)+Math.floor(Math.random()*5)*5;p=offset(prev,bear,dist);
+      if(!G.poly||(inside(p,G.poly)&&G.items.every(o=>Math.hypot(o.x-p.x,o.y-p.y)>10)))break;
+    }
+    G.items.push({...p,sym:SYMS[order[k]],bear,dist,from:{...prev},got:false});
+    prev=p;
+  }
+  clearInterval(tick);tick=setInterval(updHud,500);
+  setClue();draw();updHud();
+}
+function setClue(){
+  const it=G.items[G.i];if(!it)return;
+  $('c-from').textContent=G.i===0?('จากจุดที่คุณยืนอยู่'+(G.outside?' (⚠ คุณอยู่นอกเส้นส้ม เดินเข้าสนามก่อน)':'')):`จากจุดที่ ${G.i} (${G.items[G.i-1].sym[0]} ${G.items[G.i-1].sym[1]})`;
+  $('c-text').innerHTML=`เดินทิศ <b>${pad(it.bear)}°</b> (${dirName(it.bear)})<br>ระยะ <b>${it.dist}</b> เมตร เพื่อหา ${it.sym[0]} ${it.sym[1]}`;
+  $('found').innerHTML=G.items.map((x,k)=>`<span class="${x.got?'got':''}" title="${x.sym[1]}">${x.sym[0]}</span>`).join('');
+  updHud();
+}
+function updHud(){
+  if(!G||!G.begun)return;
+  $('h-leg').textContent=Math.min(G.i+1,5)+'/5';
+  $('h-score').textContent=G.score;
+  const s=Math.floor((Date.now()-G.t0)/1000);$('h-time').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  if(S.acc!=null)$('h-acc').textContent='GPS ±'+Math.round(S.acc)+' ม.';
+  const it=G.items[G.i];
+  if(it){const r=bearingDist(S,it);
+    $('c-dist').textContent=(G.mode==='map'||G.hinted)?`ห่างจากสมบัติ ${Math.round(r.d)} เมตร ทิศ ${pad(r.b)}°`:`คุณหันไปทิศ ${pad(S.heading)}° (${dirName(S.heading)})`;}
+}
+function checkArrive(){
+  if(!G||!G.begun||G.busy)return;
+  const it=G.items[G.i];if(!it)return;
+  if(bearingDist(S,it).d<=8)quiz(it);
+}
+function quiz(it){
+  G.busy=true;
+  const ans=TH[Math.round(it.bear/45)%8];
+  const opposite=TH[(Math.round(it.bear/45)+4)%8];
+  const q=`คุณเดินมาทางทิศ ${pad(it.bear)}° ถ้าจะเดินกลับจุดเดิม ต้องหันไปทิศใด?`;
+  let opts=[opposite];
+  while(opts.length<4){const o=TH[Math.floor(Math.random()*8)];if(!opts.includes(o)&&o!==ans)opts.push(o)}
+  opts.sort(()=>Math.random()-.5);
+  $('mbox').innerHTML=`<div style="font-size:2.4rem">${it.sym[0]}</div><div class="mitr">พบ${it.sym[1]}แล้ว</div><p>${q}</p><div class="ans">${opts.map(o=>`<button class="alt" data-o="${o}">${o}</button>`).join('')}</div><div id="fb"></div>`;
+  $('modal').classList.add('on');
+  $('mbox').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
+    const ok=b.dataset.o===opposite;
+    G.score+=ok?20:10;if(ok)G.right++;
+    $('mbox').querySelectorAll('[data-o]').forEach(x=>x.disabled=true);
+    $('fb').innerHTML=`<p class="${ok?'ok':'bad'}">${ok?'ถูกต้อง +20 คะแนน':'ทิศตรงข้ามคือ '+opposite+' +10 คะแนน'}</p><button id="nx" style="width:100%">${G.i>=4?'ดูผลสรุป':'ไปจุดต่อไป'}</button>`;
+    $('nx').onclick=()=>{$('modal').classList.remove('on');it.got=true;G.i++;G.hinted=false;G.busy=false;G.trail.push({x:it.x,y:it.y});
+      if(G.i>=5)finish();else{setClue();draw()}};
+  });
+}
+function finish(){
+  clearInterval(tick);if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;
+  const s=Math.floor((Date.now()-G.t0)/1000);
+  $('e-score').textContent=`${G.score} คะแนน`;
+  $('e-detail').innerHTML=`เก็บครบ 5 ชิ้น · ตอบทิศถูก ${G.right}/5 · ใช้คำใบ้ ${G.hints} ครั้ง · เวลา ${Math.floor(s/60)} นาที ${s%60} วินาที`;
+  show('s-end');
+}
+function hint(){if(!G||!G.begun)return;G.hinted=true;G.hints++;G.score=Math.max(0,G.score-5);updHud();draw()}
+
+/* ---------- drawing ---------- */
+const cv=$('cv'),cx=cv.getContext('2d');
+function draw(){
+  if(!G)return;
+  const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  if(cv.width!==w*dpr||cv.height!==h*dpr){cv.width=w*dpr;cv.height=h*dpr}
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  const paper=css('--paper'),line=css('--line'),ink=css('--ink'),red=css('--red'),gold=css('--gold'),forest=css('--forest'),muted=css('--muted');
+  cx.fillStyle=paper;cx.fillRect(0,0,w,h);
+  const rot=view.headUp?-S.heading*Math.PI/180:0, k=view.ppm;
+  const T=(p)=>{const dx=(p.x-S.x)*k,dy=-(p.y-S.y)*k;const c=Math.cos(rot),s=Math.sin(rot);return{x:w/2+dx*c-dy*s,y:h/2+dx*s+dy*c}};
+  cx.save();
+  // grid every 10 m
+  cx.strokeStyle=line;cx.lineWidth=1;cx.fillStyle=muted;cx.font='11px Sarabun';
+  const R=Math.ceil(Math.max(w,h)/k/10)*10+10,gx0=Math.floor(S.x/10)*10,gy0=Math.floor(S.y/10)*10;
+  for(let gx=gx0-R;gx<=gx0+R;gx+=10){const a=T({x:gx,y:S.y-R}),b=T({x:gx,y:S.y+R});cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}
+  for(let gy=gy0-R;gy<=gy0+R;gy+=10){const a=T({x:S.x-R,y:gy}),b=T({x:S.x+R,y:gy});cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}
+  if(G.poly){cx.beginPath();G.poly.forEach((q,i)=>{const t=T(q);i?cx.lineTo(t.x,t.y):cx.moveTo(t.x,t.y)});cx.closePath();cx.fillStyle='rgba(224,140,60,.14)';cx.fill();cx.strokeStyle='#e08c3c';cx.lineWidth=3;cx.stroke()}
+  // trail
+  cx.strokeStyle=forest;cx.setLineDash([6,5]);cx.lineWidth=2;cx.beginPath();
+  G.trail.forEach((p,i)=>{const t=T(p);i?cx.lineTo(t.x,t.y):cx.moveTo(t.x,t.y)});
+  const me=T(S);cx.lineTo(me.x,me.y);cx.stroke();cx.setLineDash([]);
+  // items
+  const showAll=G.mode==='map';
+  G.items.forEach((it,i)=>{
+    const vis=it.got||(showAll)||(G.hinted&&i===G.i);if(!vis)return;
+    const t=T(it);
+    cx.beginPath();cx.arc(t.x,t.y,i===G.i?16:12,0,7);cx.fillStyle=it.got?forest:(i===G.i?gold:paper);cx.fill();
+    cx.strokeStyle=ink;cx.lineWidth=2;cx.stroke();
+    cx.font='16px serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=ink;cx.fillText(it.sym[0],t.x,t.y+1);
+    cx.font='600 12px Sarabun';cx.fillText(String(i+1),t.x+16,t.y-14);
+    if(i===G.i){cx.strokeStyle=gold;cx.setLineDash([3,4]);cx.beginPath();cx.arc(t.x,t.y,8*k,0,7);cx.stroke();cx.setLineDash([])}
+  });
+  // start flag
+  const st=T(G.start||S);cx.font='16px serif';cx.textAlign='center';cx.fillStyle=ink;cx.fillText('🚩',st.x,st.y);
+  // player (arrow shows heading)
+  cx.save();cx.translate(me.x,me.y);cx.rotate(view.headUp?0:S.heading*Math.PI/180);
+  cx.fillStyle=red;cx.strokeStyle=paper;cx.lineWidth=2;cx.beginPath();cx.moveTo(0,-14);cx.lineTo(9,10);cx.lineTo(0,5);cx.lineTo(-9,10);cx.closePath();cx.fill();cx.stroke();cx.restore();
+  cx.restore();
+  // north arrow
+  const nx=w-30,ny=34,na=T({x:S.x,y:S.y+1});const ang=Math.atan2(na.x-me.x,-(na.y-me.y));
+  cx.save();cx.translate(nx,ny);cx.rotate(ang);cx.fillStyle=ink;cx.beginPath();cx.moveTo(0,-18);cx.lineTo(8,8);cx.lineTo(0,3);cx.lineTo(-8,8);cx.closePath();cx.fill();
+  cx.rotate(-ang);cx.font='600 13px Sarabun';cx.textAlign='center';cx.fillText('เหนือ',0,24);cx.restore();
+  // scale bar
+  const len=10*k;cx.strokeStyle=ink;cx.lineWidth=3;cx.beginPath();cx.moveTo(12,h-18);cx.lineTo(12+len,h-18);cx.stroke();
+  cx.fillStyle=ink;cx.font='600 12px Sarabun';cx.textAlign='left';cx.fillText('10 ม. (1 ช่องกริด)',12,h-26);
+}
+addEventListener('resize',draw);
+if(matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+
+/* ---------- wiring ---------- */
+$('go').onclick=newGame;
+loadSite();
+$('setup').onclick=()=>{corners=[];$('sCnt').textContent='0';$('sOut').value='';show('s-setup');
+  if(!navigator.geolocation){$('sPos').textContent='เครื่องนี้ไม่รองรับ GPS';return}
+  if(setupWatch==null)setupWatch=navigator.geolocation.watchPosition(p=>{curPos=[p.coords.latitude,p.coords.longitude];$('sPos').textContent=curPos[0].toFixed(6)+', '+curPos[1].toFixed(6)+' (±'+Math.round(p.coords.accuracy)+' ม.)'},()=>{$('sPos').textContent='รับตำแหน่งไม่ได้ ตรวจสิทธิ์ตำแหน่ง'},{enableHighAccuracy:true})};
+$('sAdd').onclick=()=>{if(curPos){corners.push(curPos);$('sCnt').textContent=corners.length}};
+$('sUndo').onclick=()=>{corners.pop();$('sCnt').textContent=corners.length};
+$('sDone').onclick=()=>{if(corners.length<3){alert('ต้องปักอย่างน้อย 3 มุม');return}
+  const t=corners.map(c=>c[0].toFixed(6)+','+c[1].toFixed(6)).join(';');
+  try{localStorage.setItem('scoutSite',t)}catch(e){}
+  $('sOut').value=location.href.split('#')[0]+'#area='+encodeURIComponent(t)+'\n\n'+t;loadSite()};
+$('sBack').onclick=()=>{if(setupWatch!=null){navigator.geolocation.clearWatch(setupWatch);setupWatch=null}show('s-start')};
+$('again').onclick=()=>{show('s-start')};
+$('zin').onclick=()=>{view.ppm=Math.min(20,view.ppm*1.3);draw()};
+$('zout').onclick=()=>{view.ppm=Math.max(2,view.ppm/1.3);draw()};
+$('hup').onclick=()=>{view.headUp=!view.headUp;$('hup').textContent='หมุนตามทิศที่หัน: '+(view.headUp?'เปิด':'ปิด');draw()};
+$('ht').onclick=$('ht2').onclick=hint;
+$('quit').onclick=()=>{if(confirm('จบเกมตอนนี้?'))finish()};
+$('tl').onclick=()=>{S.heading=(S.heading+345)%360;draw();updHud()};
+$('tr').onclick=()=>{S.heading=(S.heading+15)%360;draw();updHud()};
+$('fw').onclick=()=>{const r=S.heading*Math.PI/180;S.x+=Math.sin(r)*5;S.y+=Math.cos(r)*5;draw();updHud();checkArrive()};
+</script>
+</body>
+</html>
